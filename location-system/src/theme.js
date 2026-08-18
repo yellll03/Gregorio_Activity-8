@@ -5,7 +5,8 @@ export const COLORS = {
   surface: '#172B23', // cards, panels, table rows
   accent: '#2F6542', // primary buttons, badges, active borders
   accentLight: '#5FA97D', // lighter accent for links/hover on dark backgrounds
-  yellow: '#D9B36C', // muted gold accent for micro-labels/metadata only
+  yellow: '#D9B36C', // muted gold accent for micro-labels/metadata/badges
+  onYellow: '#1B2A20', // dark readable text placed on top of the gold accent
   text: '#EAF2ED', // primary readable text
   textMuted: 'rgba(234, 242, 237, 0.55)', // secondary/supporting text
   border: 'rgba(255, 255, 255, 0.08)', // shared subtle border color

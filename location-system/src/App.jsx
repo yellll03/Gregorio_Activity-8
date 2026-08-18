@@ -51,7 +51,11 @@ function App() {
             <h2 className="fs-5 fw-bold mb-0" style={{ color: COLORS.text }}>
               Registered Students
             </h2>
-            <Badge className="rounded-pill px-3 py-2 border-0" style={{ backgroundColor: COLORS.accent }}>
+            <Badge
+              bg={null}
+              className="rounded-pill px-3 py-2 border-0 fw-semibold"
+              style={{ backgroundColor: COLORS.yellow, color: COLORS.onYellow }}
+            >
               {studentCountLabel}
             </Badge>
           </div>

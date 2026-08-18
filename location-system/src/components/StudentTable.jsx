@@ -30,6 +30,13 @@ function AddressCell({ student, onSelect }) {
           event.stopPropagation();
           onSelect(student);
         }}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault();
+            event.stopPropagation();
+            onSelect(student);
+          }
+        }}
       >
         {student.address}
       </span>
@@ -83,12 +90,18 @@ function StudentTable({ students, onDeleteStudent, onSelectStudent }) {
                   <td>{student.firstname}</td>
                   <td>{student.lastname}</td>
                   <td>
-                    <Badge className="border-0" style={{ backgroundColor: COLORS.accent }}>
+                    <Badge
+                      bg={null}
+                      className="border-0 fw-semibold"
+                      style={{ backgroundColor: COLORS.yellow, color: COLORS.onYellow }}
+                    >
                       {student.course}
                     </Badge>
                   </td>
-                  <td>{student.email}</td>
-                  <td>
+                  <td className="text-truncate" style={{ maxWidth: '200px' }} title={student.email}>
+                    {student.email}
+                  </td>
+                  <td className="text-truncate" style={{ maxWidth: '260px' }}>
                     <AddressCell student={student} onSelect={onSelectStudent} />
                   </td>
                   <td className="text-nowrap font-mono small" style={{ color: COLORS.textMuted }}>

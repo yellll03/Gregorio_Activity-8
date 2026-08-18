@@ -3,6 +3,7 @@ import { Form, Button, Spinner, Alert } from 'react-bootstrap';
 import { COLORS, FIELD_CLASSNAME, FIELD_STYLE } from '../theme';
 
 const MAX_NAME_LENGTH = 50;
+const MIN_ADDRESS_LENGTH = 5;
 const MAX_ADDRESS_LENGTH = 150;
 
 const courses = ['BSIT', 'BSCS', 'BSIS'];
@@ -17,6 +18,22 @@ const initialFormData = {
 
 // Simple but reasonably strict email pattern for a student-level project.
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+// Letters (incl. common accents) with optional single space/hyphen/apostrophe
+// between letter groups. Rejects digits and stray symbols, but still allows
+// names like "Dela Cruz", "Anne-Marie", or "D'Angelo".
+const NAME_REGEX = /^[A-Za-zÀ-ÖØ-öø-ÿ]+(?:[ '-][A-Za-zÀ-ÖØ-öø-ÿ]+)*$/;
+
+// Trims and collapses repeated internal whitespace, e.g. "  Aya   Reyes " -> "Aya Reyes".
+const normalizeWhitespace = (value) => value.trim().replace(/\s+/g, ' ');
+
+const isValidCoordinate = (latitude, longitude) =>
+  Number.isFinite(latitude) &&
+  Number.isFinite(longitude) &&
+  latitude >= -90 &&
+  latitude <= 90 &&
+  longitude >= -180 &&
+  longitude <= 180;
 
 // Wraps a label + control and always reserves one line of space below it for
 // the error message, so the form's vertical rhythm stays the same whether a
@@ -52,38 +69,48 @@ function StudentForm({ onAddStudent, existingEmails }) {
 
   const validateForm = () => {
     const newErrors = {};
-    const firstname = formData.firstname.trim();
-    const lastname = formData.lastname.trim();
+    const firstname = normalizeWhitespace(formData.firstname);
+    const lastname = normalizeWhitespace(formData.lastname);
     const course = formData.course;
     const email = formData.email.trim();
-    const address = formData.address.trim();
+    const address = normalizeWhitespace(formData.address);
 
     if (!firstname) {
       newErrors.firstname = 'Firstname is required.';
     } else if (firstname.length > MAX_NAME_LENGTH) {
       newErrors.firstname = `Firstname must be at most ${MAX_NAME_LENGTH} characters.`;
+    } else if (!NAME_REGEX.test(firstname)) {
+      newErrors.firstname = 'Firstname may only contain letters, spaces, hyphens, and apostrophes.';
     }
 
     if (!lastname) {
       newErrors.lastname = 'Lastname is required.';
     } else if (lastname.length > MAX_NAME_LENGTH) {
       newErrors.lastname = `Lastname must be at most ${MAX_NAME_LENGTH} characters.`;
+    } else if (!NAME_REGEX.test(lastname)) {
+      newErrors.lastname = 'Lastname may only contain letters, spaces, hyphens, and apostrophes.';
     }
 
     if (!course) {
       newErrors.course = 'Please select a course.';
+    } else if (!courses.includes(course)) {
+      newErrors.course = 'Please select a valid course.';
     }
 
     if (!email) {
       newErrors.email = 'Email is required.';
+    } else if (/\s/.test(email)) {
+      newErrors.email = 'Email cannot contain spaces.';
     } else if (!EMAIL_REGEX.test(email)) {
       newErrors.email = 'Please enter a valid email address.';
     } else if (existingEmails.includes(email.toLowerCase())) {
-      newErrors.email = 'A student with this email is already registered.';
+      newErrors.email = 'This email is already registered.';
     }
 
     if (!address) {
       newErrors.address = 'Address is required.';
+    } else if (address.length < MIN_ADDRESS_LENGTH) {
+      newErrors.address = 'Please enter a more complete address.';
     } else if (address.length > MAX_ADDRESS_LENGTH) {
       newErrors.address = `Address must be at most ${MAX_ADDRESS_LENGTH} characters.`;
     }
@@ -110,6 +137,13 @@ function StudentForm({ onAddStudent, existingEmails }) {
 
     const latitude = parseFloat(results[0].lat);
     const longitude = parseFloat(results[0].lon);
+
+    // Defensive check: never trust a geocoding response blindly, even from a
+    // service we control the request to.
+    if (!isValidCoordinate(latitude, longitude)) {
+      return null;
+    }
+
     return { latitude, longitude };
   };
 
@@ -124,26 +158,31 @@ function StudentForm({ onAddStudent, existingEmails }) {
       return;
     }
 
+    const firstname = normalizeWhitespace(formData.firstname);
+    const lastname = normalizeWhitespace(formData.lastname);
+    const email = formData.email.trim();
+    const address = normalizeWhitespace(formData.address);
+
     setIsLocating(true);
 
     try {
-      const coords = await geocodeAddress(formData.address.trim());
+      const coords = await geocodeAddress(address);
 
       if (!coords) {
         setStatusMessage({
           type: 'danger',
-          text: 'Address could not be located. Please enter a more specific address.',
+          text: "We couldn't locate this address. Please check it and try again.",
         });
         return;
       }
 
       const newStudent = {
         id: Date.now(),
-        firstname: formData.firstname.trim(),
-        lastname: formData.lastname.trim(),
+        firstname,
+        lastname,
         course: formData.course,
-        email: formData.email.trim(),
-        address: formData.address.trim(),
+        email,
+        address,
         latitude: coords.latitude,
         longitude: coords.longitude,
       };
